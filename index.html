@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Квест: Котик после уроков</title>
+  <style>
+    :root{
+      --bg:#0f1218;--text:#e9eef7;--muted:#a8b3c7;--line:rgba(255,255,255,.08);
+      --shadow:0 18px 50px rgba(0,0,0,.45);--radius:18px;
+    }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{
+      margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);
+      background:radial-gradient(1200px 800px at 70% 10%, rgba(120,140,255,.12), transparent 55%),
+                 radial-gradient(900px 600px at 20% 90%, rgba(90,220,200,.10), transparent 55%),
+                 var(--bg);
+    }
+    .app{height:100%;display:flex;gap:16px;padding:16px}
+    .sidebar{
+      width:320px;min-width:280px;padding:16px;display:flex;flex-direction:column;position:relative;
+      border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    }
+    .brand{padding:10px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+    .brand__title{font-size:18px;font-weight:800}
+    .brand__subtitle{margin-top:4px;font-size:13px;color:var(--muted)}
+    .menu{display:flex;flex-direction:column;gap:10px;padding-top:8px}
+    .menu__btn{
+      width:100%;text-align:left;cursor:pointer;padding:12px;border-radius:14px;
+      border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.03);
+      display:flex;align-items:center;justify-content:space-between;
+      transition:transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    .menu__btn:hover{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.14)}
+    .menu__btn:active{transform:translateY(1px)}
+    .menu__btn[disabled]{opacity:.55;cursor:not-allowed;background:rgba(255,255,255,.02)}
+    .menu__btn--danger{margin-top:6px;border-color:rgba(255,120,120,.25)}
+    .menu__btn--danger:hover{border-color:rgba(255,120,120,.4)}
+    .menu__meta{font-size:12px;color:var(--muted);margin-left:12px;white-space:nowrap}
+
+    .progress{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;position:relative}
+    .progress__title{font-size:13px;color:var(--muted);margin-bottom:10px}
+    .badge{
+      display:inline-flex;align-items:center;padding:8px 10px;border-radius:999px;
+      border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12px;
+    }
+    .progress__row{margin-bottom:8px}
+    .dev-toggle{
+      position:absolute;right:8px;bottom:8px;border:1px solid var(--line);cursor:pointer;
+      background:rgba(255,255,255,.03);color:var(--muted);border-radius:10px;padding:6px 10px;
+    }
+    .dev-toggle:hover{background:rgba(255,255,255,.06)}
+
+    .main{
+      flex:1;min-width:0;position:relative;overflow:hidden;
+      border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    }
+    .screen{display:none;height:100%}
+    .screen--active{display:block}
+
+    .scene{height:100%;display:flex;flex-direction:column;gap:16px;padding:16px}
+    .scene__frame{
+      flex:1;min-height:260px;border-radius:var(--radius);overflow:hidden;position:relative;
+      border:1px solid var(--line);background:rgba(255,255,255,.02);
+    }
+    .scene__img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .preview{
+      position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(5,8,12,.45);backdrop-filter:blur(2px);
+      z-index:10;
+    }
+    .preview--show{display:flex}
+    .preview__card{
+      width:min(520px,88%);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+      border:1px solid rgba(255,255,255,.16);background:rgba(18,24,35,.86);
+    }
+    .preview__title{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.10);font-weight:700}
+    .preview__img{
+      width:100%;
+      height:560px;
+      object-fit:contain;
+      object-position:center;
+      display:block;
+      background:rgba(255,255,255,.04);
+    }
+    .preview__hint{padding:10px 14px;font-size:12px;color:var(--muted)}
+
+    .story{
+      border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.02);
+      padding:14px;
+    }
+    .story__title{font-weight:800;font-size:18px}
+    .story__text{margin-top:8px;color:var(--muted);line-height:1.45;font-size:14px}
+
+    .ending{height:100%;display:flex;align-items:center;justify-content:center;padding:18px}
+    .ending__card{
+      width:min(720px,92%);border-radius:var(--radius);border:1px solid var(--line);
+      background:rgba(255,255,255,.03);box-shadow:var(--shadow);padding:18px;
+    }
+	.ending__img{
+  width:100%;
+  max-height:360px;
+  object-fit:contain;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.03);
+  margin:12px 0;
+}
+    .ending__title{font-size:22px;font-weight:900}
+    .ending__text{margin-top:10px;font-size:15px;color:var(--muted);line-height:1.5}
+    .ending__actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+    .btn{
+      border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--text);
+      padding:10px 12px;border-radius:12px;cursor:pointer;font-size:14px;
+    }
+    .btn:hover{background:rgba(255,255,255,.09)}
+    .btn--ghost{background:transparent}
+
+    /* ====== MODAL ====== */
+    .modal{position:fixed;inset:0;display:none;z-index:50;}
+    .modal--open{display:block;}
+    .modal__overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);}
+    .modal__window{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:min(1400px, 96vw);height:min(92vh, 980px);
+      border-radius:18px;border:1px solid rgba(255,255,255,.14);
+      background:rgba(12,16,24,.95);box-shadow:0 18px 50px rgba(0,0,0,.45);
+      overflow:hidden;display:flex;flex-direction:column;
+    }
+    .modal__header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.10);}
+    .modal__title{font-weight:800;font-size:14px;}
+    .modal__close{
+      border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#e9eef7;
+      border-radius:10px;padding:6px 10px;cursor:pointer;
+    }
+    .modal__close:hover{background:rgba(255,255,255,.08);}
+    .modal__body{flex:1;background:rgba(255,255,255,.02);}
+    .modal__body iframe{width:100%;height:100%;border:0;display:block;background:#0b0e14;}
+    .modal__footer{border-top:1px solid rgba(255,255,255,.10);padding:10px 12px;}
+    .modal__note{color:rgba(233,238,247,.75);font-size:12px;}
+    .modal__note code{
+      color:#e9eef7;background:rgba(255,255,255,.06);padding:2px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.08);
+    }
+
+    .dev{
+      position:fixed;right:16px;bottom:16px;width:min(520px,92vw);
+      border-radius:var(--radius);border:1px solid rgba(255,255,255,.14);
+      background:rgba(12,16,24,.95);box-shadow:var(--shadow);padding:12px;z-index:60;display:none;
+    }
+    .dev--open{display:block}
+    .dev__head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .dev__title{font-weight:900}
+    .dev__close{
+      border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--text);
+      border-radius:10px;padding:6px 10px;cursor:pointer;
+    }
+    .dev__close:hover{background:rgba(255,255,255,.08)}
+    .dev__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .dev__block{border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(255,255,255,.03);padding:10px}
+    .dev__label{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .dev__row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+    .dev__field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);flex:1;min-width:120px}
+    .dev__field input,.dev__field select{
+      border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;
+      background:rgba(255,255,255,.04);color:var(--text);
+    }
+    .dev__hint{margin-top:8px;font-size:12px;color:var(--muted)}
+    .dev__hint code{
+      color:var(--text);background:rgba(255,255,255,.06);padding:2px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.08);
+    }
+
+    @media (max-width:860px){
+      .app{flex-direction:column}
+      .sidebar{width:auto}
+      .dev__grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand__title">Квест</div>
+        <div class="brand__subtitle">Котик после уроков</div>
+      </div>
+
+      <nav class="menu">
+        <button class="menu__btn" id="btn-board" type="button">
+          Поработать у доски <span class="menu__meta" id="meta-board"></span>
+        </button>
+        <button class="menu__btn" id="btn-tablet" type="button">
+          Поработать на планшете <span class="menu__meta" id="meta-tablet"></span>
+        </button>
+        <button class="menu__btn" id="btn-play" type="button">
+          Поиграть <span class="menu__meta" id="meta-play"></span>
+        </button>
+        <button class="menu__btn menu__btn--danger" id="btn-exit" type="button">
+          Выйти из класса
+        </button>
+      </nav>
+
+      <section class="progress">
+        <div class="progress__title">Прогресс</div>
+        <div class="progress__row"><span class="badge" id="badge-board">Доска: —</span></div>
+        <div class="progress__row"><span class="badge" id="badge-tablet">Планшет: —</span></div>
+        <div class="progress__row"><span class="badge" id="badge-play">Игры: —</span></div>
+        <button class="dev-toggle" id="devToggle" type="button" aria-label="Dev panel">⚙︎</button>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="screen screen--active" id="screen-class">
+        <div class="scene">
+          <div class="scene__frame">
+            <img class="scene__img" id="classroomImg" alt="Класс" />
+
+            <div class="preview" id="preview" aria-hidden="true">
+              <div class="preview__card">
+                <div class="preview__title" id="previewTitle">Превью</div>
+                <img class="preview__img" id="previewImg" alt="Превью" />
+                <div class="preview__hint" id="previewHint">Клик — открыть</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="story">
+            <div class="story__title">Котик остался после уроков 🐾</div>
+            <div class="story__text">
+              Он может поработать у доски, сделать задания на планшете, поиграть в телефоне или попытаться выйти из класса.
+              Учительница всё видит 👀
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-bad">
+        <div class="ending"><div class="ending__card">
+          <div class="ending__title">Плохая концовка</div>
+		   <!-- КАРТИНКА ПЛОХОЙ КОНЦОВКИ -->
+    <img class="ending__img" src="./images/bad_ending.png" alt="Плохая концовка" />
+	
+          <div class="ending__text">Учительница: “Ты недостаточно поработал. Сначала задания, потом отдых.”</div>
+          <div class="ending__actions">
+            <button class="btn" id="btnBackBad" type="button">Вернуться в класс</button>
+            <button class="btn btn--ghost" id="btnResetBad" type="button">Начать заново</button>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" id="screen-ok">
+        <div class="ending"><div class="ending__card">
+          <div class="ending__title">Нейтральная концовка</div>
+		  
+		   <!-- КАРТИНКА СРЕДНЕЙ КОНЦОВКИ -->
+    <img class="ending__img" src="./images/ok_ending.png" alt="Нейтральная концовка" />
+	
+          <div class="ending__text">Учительница: “Молодец, что попробовал. Но нужно учиться усерднее — у тебя получится!”</div>
+          <div class="ending__actions">
+            <button class="btn" id="btnBackOk" type="button">Вернуться в класс</button>
+            <button class="btn btn--ghost" id="btnResetOk" type="button">Начать заново</button>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="screen" id="screen-good">
+        <div class="ending"><div class="ending__card">
+          <div class="ending__title">Хорошая концовка</div>
+
+<img class="ending__img" src="./images/good_ending.png" alt="Хорошая концовка" />
+
+          <div class="ending__text">Учительница: “Вот это да! Всё на максимальный балл. Горжусь тобой!” 🤗</div>
+          <div class="ending__actions">
+            <button class="btn" id="btnBackGood" type="button">Вернуться в класс</button>
+            <button class="btn btn--ghost" id="btnResetGood" type="button">Начать заново</button>
+          </div>
+        </div></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__overlay" id="modalOverlay"></div>
+    <div class="modal__window" role="document">
+      <div class="modal__header">
+        <div class="modal__title" id="modalTitle">Активность</div>
+        <button class="modal__close" id="modalClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal__body"><iframe id="modalFrame" title="Игра" loading="lazy"></iframe></div>
+      <div class="modal__footer">
+        <div class="modal__note">* Результат можно передать через <code>postMessage</code>. Внизу есть dev-панель для теста.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEV PANEL -->
+  <div class="dev" id="dev" aria-hidden="true">
+    <div class="dev__head">
+      <div class="dev__title">Dev / Test panel</div>
+      <button class="dev__close" id="devClose" type="button">Закрыть</button>
+    </div>
+
+    <div class="dev__grid">
+      <div class="dev__block">
+        <div class="dev__label">Симуляция результата (postMessage)</div>
+        <div class="dev__row">
+          <label class="dev__field">Активность
+            <select id="devActivity">
+              <option value="board">board</option>
+              <option value="tablet">tablet</option>
+            </select>
+          </label>
+        </div>
+        <div class="dev__row">
+          <label class="dev__field">score <input id="devScore" type="number" value="10" min="0" /></label>
+          <label class="dev__field">maxScore <input id="devMax" type="number" value="10" min="1" /></label>
+        </div>
+        <div class="dev__row"><button class="btn" id="devSend" type="button">Отправить questResult</button></div>
+      </div>
+
+      <div class="dev__block">
+        <div class="dev__label">Управление состоянием</div>
+        <div class="dev__row"><button class="btn btn--ghost" id="devReset" type="button">Сбросить localStorage</button></div>
+        <div class="dev__row"><button class="btn btn--ghost" id="devDump" type="button">Показать state в консоли</button></div>
+      </div>
+    </div>
+
+    <div class="dev__hint">
+      Формат: <code>{ type:"questResult", activity:"board|tablet", score:number, maxScore:number }</code>
+    </div>
+  </div>
+
+  <script>
+    // ====== ЗАМЕНИ ССЫЛКИ ТУТ ======
+    const CLASSROOM_IMAGE_URL_HERE = "./images/classroom.png";
+
+    const BOARD_GAME_URL_HERE   = "./memgame.html";
+    const TABLET_GAME_URL_HERE  = "./pospronttt.html";
+    const PLAY_GAME_URL_HERE    = "./fruit-game.html";
+
+    const BOARD_PREVIEW_IMG_HERE  = "./images/board_preview.png";
+    const TABLET_PREVIEW_IMG_HERE = "./images/tablet_preview.png";
+    const PLAY_PREVIEW_IMG_HERE   = "./images/play_preview.png";
+
+    const ALLOWED_ORIGINS = [];
+    const STORAGE_KEY = "catQuestState_v1";
+
+    const STATUS = {
+      not_started: "not_started",
+      opened: "opened",
+      completed_not_perfect: "completed_not_perfect",
+      completed_perfect: "completed_perfect",
+    };
+
+    const defaultState = () => ({
+      board: STATUS.not_started,
+      tablet: STATUS.not_started,
+      play: STATUS.not_started,
+      openedAtLeastOnce: { board:false, tablet:false, play:false },
+    });
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const st = defaultState();
+        return { ...st, ...parsed, openedAtLeastOnce:{...st.openedAtLeastOnce, ...(parsed.openedAtLeastOnce||{})}};
+      }catch{ return defaultState(); }
+    }
+    function saveState(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+    function statusLabel(s){
+      switch(s){
+        case STATUS.not_started: return "не начато";
+        case STATUS.opened: return "попробовал";
+        case STATUS.completed_not_perfect: return "не идеально";
+        case STATUS.completed_perfect: return "идеально";
+        default: return "—";
+      }
+    }
+    function isTouchDevice(){
+      return ("ontouchstart" in window) || navigator.maxTouchPoints>0 || window.matchMedia?.("(pointer: coarse)")?.matches;
+    }
+
+    const btnBoard  = document.getElementById("btn-board");
+    const btnTablet = document.getElementById("btn-tablet");
+    const btnPlay   = document.getElementById("btn-play");
+    const btnExit   = document.getElementById("btn-exit");
+
+    const metaBoard  = document.getElementById("meta-board");
+    const metaTablet = document.getElementById("meta-tablet");
+    const metaPlay   = document.getElementById("meta-play");
+
+    const badgeBoard  = document.getElementById("badge-board");
+    const badgeTablet = document.getElementById("badge-tablet");
+    const badgePlay   = document.getElementById("badge-play");
+
+    const classroomImg = document.getElementById("classroomImg");
+
+    const preview = document.getElementById("preview");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewImg = document.getElementById("previewImg");
+    const previewHint = document.getElementById("previewHint");
+
+    const modal = document.getElementById("modal");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalClose = document.getElementById("modalClose");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalFrame = document.getElementById("modalFrame");
+
+    const dev = document.getElementById("dev");
+    const devToggle = document.getElementById("devToggle");
+    const devClose = document.getElementById("devClose");
+    const devActivity = document.getElementById("devActivity");
+    const devScore = document.getElementById("devScore");
+    const devMax = document.getElementById("devMax");
+    const devSend = document.getElementById("devSend");
+    const devReset = document.getElementById("devReset");
+    const devDump = document.getElementById("devDump");
+
+    const screens = {
+      class: document.getElementById("screen-class"),
+      bad: document.getElementById("screen-bad"),
+      ok: document.getElementById("screen-ok"),
+      good: document.getElementById("screen-good"),
+    };
+
+    const btnBackBad = document.getElementById("btnBackBad");
+    const btnResetBad = document.getElementById("btnResetBad");
+    const btnBackOk = document.getElementById("btnBackOk");
+    const btnResetOk = document.getElementById("btnResetOk");
+    const btnBackGood = document.getElementById("btnBackGood");
+    const btnResetGood = document.getElementById("btnResetGood");
+
+    let state = loadState();
+
+    function setScreen(name){
+      Object.values(screens).forEach(el=>el.classList.remove("screen--active"));
+      (screens[name] || screens.class).classList.add("screen--active");
+    }
+    function normalizeHash(){
+      const h=(location.hash||"#class").replace("#","").trim();
+      return (["class","bad","ok","good"].includes(h)) ? h : "class";
+    }
+    function applyRoute(){ setScreen(normalizeHash()); }
+    window.addEventListener("hashchange", applyRoute);
+
+    let currentPreviewAction=null;
+    let touchFirstTap={action:null, ts:0};
+
+    function showPreview(action){
+      const map={
+        board:{title:"Доска — упражнения", img:BOARD_PREVIEW_IMG_HERE},
+        tablet:{title:"Планшет — интерактив", img:TABLET_PREVIEW_IMG_HERE},
+        play:{title:"Телефон — поиграть", img:PLAY_PREVIEW_IMG_HERE},
+      };
+      const item=map[action]; if(!item) return;
+      currentPreviewAction=action;
+      previewTitle.textContent=item.title;
+      previewImg.src=item.img;
+      previewHint.textContent=isTouchDevice() ? "Тап 2 — открыть" : "Клик — открыть";
+      preview.classList.add("preview--show");
+      preview.setAttribute("aria-hidden","false");
+    }
+    function hidePreview(){
+      currentPreviewAction=null;
+      preview.classList.remove("preview--show");
+      preview.setAttribute("aria-hidden","true");
+    }
+
+    function openModal({title,url}){
+      hidePreview();
+      modalTitle.textContent=title;
+      modalFrame.src=url;
+      modal.classList.add("modal--open");
+      modal.setAttribute("aria-hidden","false");
+      document.body.style.overflow="hidden";
+    }
+
+    function closeModal(){
+      modal.classList.remove("modal--open");
+      modal.setAttribute("aria-hidden","true");
+      document.body.style.overflow="";
+      modalFrame.src="about:blank";
+    }
+
+    modalOverlay.addEventListener("click", closeModal);
+    modalClose.addEventListener("click", closeModal);
+    window.addEventListener("keydown",(e)=>{ if(e.key==="Escape" && modal.classList.contains("modal--open")) closeModal(); });
+
+    preview.addEventListener("click", ()=>{ if(currentPreviewAction) handleActivityClick(currentPreviewAction); });
+
+    function updateUI(){
+      classroomImg.src=CLASSROOM_IMAGE_URL_HERE;
+
+      metaBoard.textContent=statusLabel(state.board);
+      metaTablet.textContent=statusLabel(state.tablet);
+      metaPlay.textContent=statusLabel(state.play);
+
+      badgeBoard.textContent=`Доска: ${statusLabel(state.board)}`;
+      badgeTablet.textContent=`Планшет: ${statusLabel(state.tablet)}`;
+      badgePlay.textContent=`Игры: ${statusLabel(state.play)}`;
+
+      btnBoard.disabled=(state.board===STATUS.completed_perfect);
+      btnTablet.disabled=(state.tablet===STATUS.completed_perfect);
+
+      saveState(state);
+    }
+
+    function markOpened(action){
+      if(["board","tablet","play"].includes(action)) state.openedAtLeastOnce[action]=true;
+      if(action==="board" && state.board===STATUS.not_started) state.board=STATUS.opened;
+      if(action==="tablet" && state.tablet===STATUS.not_started) state.tablet=STATUS.opened;
+      if(action==="play" && state.play===STATUS.not_started) state.play=STATUS.opened;
+    }
+
+    function handleActivityClick(action){
+      if(action==="board"){
+        if(state.board===STATUS.completed_perfect) return;
+        markOpened("board"); updateUI();
+        openModal({title:"Поработать у доски", url:BOARD_GAME_URL_HERE});
+        return;
+      }
+      if(action==="tablet"){
+        if(state.tablet===STATUS.completed_perfect) return;
+        markOpened("tablet"); updateUI();
+        openModal({title:"Поработать на планшете", url:TABLET_GAME_URL_HERE});
+        return;
+      }
+      if(action==="play"){
+        markOpened("play"); updateUI();
+        openModal({title:"Поиграть в телефоне", url:PLAY_GAME_URL_HERE});
+      }
+    }
+
+    function handleExit(){
+      const noAttempts = (state.board===STATUS.not_started) && (state.tablet===STATUS.not_started);
+      const allPerfect = (state.board===STATUS.completed_perfect) && (state.tablet===STATUS.completed_perfect);
+      if(allPerfect){ location.hash="#good"; return; }
+      if(noAttempts){ location.hash="#bad"; return; }
+      location.hash="#ok";
+      updateUI();
+    }
+
+    function attachPreviewHandlers(button, action){
+      button.addEventListener("mouseenter", ()=>{
+        if(isTouchDevice() || button.disabled) return;
+        showPreview(action);
+      });
+      button.addEventListener("mouseleave", ()=>{ if(!isTouchDevice()) hidePreview(); });
+
+      button.addEventListener("click",(e)=>{
+        if(!isTouchDevice()){
+          hidePreview();
+          handleActivityClick(action);
+          return;
+        }
+        const now=Date.now();
+        const isSame = touchFirstTap.action===action && (now-touchFirstTap.ts)<1400;
+        if(!isSame){
+          e.preventDefault();
+          touchFirstTap={action, ts:now};
+          showPreview(action);
+          return;
+        }
+        hidePreview();
+        touchFirstTap={action:null, ts:0};
+        handleActivityClick(action);
+      });
+    }
+
+    attachPreviewHandlers(btnBoard,"board");
+    attachPreviewHandlers(btnTablet,"tablet");
+    attachPreviewHandlers(btnPlay,"play");
+
+    btnExit.addEventListener("click", ()=>{ hidePreview(); handleExit(); });
+
+    document.addEventListener("click",(e)=>{
+      const clickedInsidePreview = preview.contains(e.target);
+      const clickedMenuBtn = (e.target===btnBoard || e.target===btnTablet || e.target===btnPlay || e.target.closest?.(".menu__btn"));
+      if(!clickedInsidePreview && !clickedMenuBtn) hidePreview();
+    });
+
+    window.addEventListener("message",(event)=>{
+      if(ALLOWED_ORIGINS.length>0 && !ALLOWED_ORIGINS.includes(event.origin)) return;
+      const data=event.data;
+      if(!data || typeof data!=="object" || data.type!=="questResult") return;
+
+      const activity=data.activity;
+      const score=Number(data.score);
+      const maxScore=Number(data.maxScore);
+
+      if(!["board","tablet"].includes(activity)) return;
+      if(!Number.isFinite(score) || !Number.isFinite(maxScore) || maxScore<=0) return;
+
+      state[activity] = (score===maxScore) ? STATUS.completed_perfect : STATUS.completed_not_perfect;
+      updateUI();
+    });
+
+    function openDev(){ dev.classList.add("dev--open"); dev.setAttribute("aria-hidden","false"); }
+    function closeDev(){ dev.classList.remove("dev--open"); dev.setAttribute("aria-hidden","true"); }
+
+    devToggle.addEventListener("click", ()=> dev.classList.contains("dev--open") ? closeDev() : openDev());
+    devClose.addEventListener("click", closeDev);
+
+    devSend.addEventListener("click", ()=>{
+      const activity=devActivity.value;
+      const score=Number(devScore.value);
+      const maxScore=Number(devMax.value);
+      window.postMessage({type:"questResult", activity, score, maxScore}, "*");
+    });
+
+    devReset.addEventListener("click", ()=>{
+      state=defaultState();
+      saveState(state);
+      location.hash="#class";
+      updateUI();
+    });
+
+    devDump.addEventListener("click", ()=>{ console.log("catQuestState_v1 =", loadState()); });
+
+    function goBack(){ location.hash="#class"; updateUI(); }
+    function resetAll(){ state=defaultState(); saveState(state); location.hash="#class"; updateUI(); }
+
+    btnBackBad.addEventListener("click", goBack);
+    btnBackOk.addEventListener("click", goBack);
+    btnBackGood.addEventListener("click", goBack);
+
+    btnResetBad.addEventListener("click", resetAll);
+    btnResetOk.addEventListener("click", resetAll);
+    btnResetGood.addEventListener("click", resetAll);
+
+    (function init(){
+      if(!location.hash) location.hash="#class";
+      applyRoute();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>

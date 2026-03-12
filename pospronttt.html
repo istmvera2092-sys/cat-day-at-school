@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPQR Tic Tac Toe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Day Theme Colors */
+            --marble-bg: #f8f5f0;
+            --marble-vein: #e8e0d5;
+            --gold: #d4af37;
+            --gold-dark: #b8860b;
+            --text-primary: #3a3a3a;
+            --text-secondary: #5a5a5a;
+            --grid-lines: #c9b8a1;
+            --cell-bg: rgba(255, 255, 255, 0.7);
+            --cell-hover: rgba(255, 255, 255, 0.9);
+            --cell-active: rgba(212, 175, 55, 0.2);
+            --win-highlight: rgba(212, 175, 55, 0.4);
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --gladius-color: #8b4513;
+            --laurel-color: #2e7d32;
+            --colosseum-color: #8b7500;
+            --quiz-bg: rgba(30, 30, 30, 0.95);
+        }
+
+        .night-theme {
+            /* Night Theme Colors */
+            --marble-bg: #1a1a1a;
+            --marble-vein: #2a2a2a;
+            --gold: #ffd700;
+            --gold-dark: #d4af37;
+            --text-primary: #f0e6d2;
+            --text-secondary: #c0b090;
+            --grid-lines: #5a5a5a;
+            --cell-bg: rgba(30, 30, 30, 0.7);
+            --cell-hover: rgba(40, 40, 40, 0.9);
+            --cell-active: rgba(255, 215, 0, 0.2);
+            --win-highlight: rgba(255, 215, 0, 0.4);
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --gladius-color: #d2691e;
+            --laurel-color: #4caf50;
+            --colosseum-color: #ffd700;
+            --quiz-bg: rgba(10, 10, 10, 0.95);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Libre Baskerville', serif;
+            background: var(--marble-bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0,0,0,0.03) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0,0,0,0.03) 0%, transparent 20%),
+                linear-gradient(135deg, var(--marble-vein) 0%, var(--marble-bg) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;   /* и по X, и по Y без внутреннего скролла */
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255,255,255,0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,0.05) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.05), transparent);
+            position: relative;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .spqr {
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: var(--gold);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: 2px;
+        }
+
+        .colosseum-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--colosseum-color);
+            font-size: 1.5rem;
+            position: relative;
+        }
+
+        .colosseum-icon::before {
+            content: "🏛";
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            background: var(--cell-bg);
+            border: 2px solid var(--grid-lines);
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .btn:hover {
+            background: var(--cell-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            background: var(--cell-active);
+        }
+
+        .btn-primary {
+            background: var(--gold);
+            color: var(--text-primary);
+            border-color: var(--gold-dark);
+        }
+
+        .btn-primary:hover {
+            background: var(--gold-dark);
+            color: white;
+        }
+
+        .btn-quiz {
+            background: var(--gold);
+            color: var(--text-primary);
+            border: none;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .btn-quiz:hover {
+            background: var(--gold-dark);
+            transform: translateY(-1px);
+        }
+
+        .status-bar {
+            text-align: center;
+            padding: 0.5rem 2rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+
+        .game-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 1.5rem;
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            background: var(--cell-bg);
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--grid-lines);
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .score-value {
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 12px;
+
+    /* Квадратное поле, но ограничиваем по высоте экрана */
+    width: min(65vh, 90vmin);
+    max-width: 90vmin;
+    aspect-ratio: 1 / 1;
+}
+
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Cinzel', serif;
+            font-size: calc(12vmin - 20px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover {
+            background: var(--cell-hover);
+            transform: scale(1.02);
+        }
+
+        .cell:active {
+            background: var(--cell-active);
+            transform: scale(0.98);
+        }
+
+        .cell.x::before {
+            content: "X";
+            color: var(--gladius-color);
+        }
+
+        .cell.o::before {
+            content: "O";
+            color: var(--laurel-color);
+        }
+
+        .cell.gladius::before {
+            content: "⚔";
+            color: var(--gladius-color);
+        }
+
+        .cell.laurel::before {
+            content: "⚜";
+            color: var(--laurel-color);
+        }
+
+        .winning-cell {
+            background: var(--win-highlight) !important;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+
+        .victory-banner {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--gold);
+            color: var(--text-primary);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .victory-banner.show {
+            opacity: 1;
+        }
+
+        .confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--marble-bg);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 2px solid var(--gold);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .quiz-modal {
+            background: var(--quiz-bg);
+            color: var(--gold);
+            text-align: center;
+            max-width: 90%;
+            padding: 2rem;
+        }
+
+        .quiz-modal h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--gold);
+        }
+
+        .quiz-question {
+            font-size: 1.4rem;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+            min-height: 3rem;
+        }
+
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+
+        .quiz-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .quiz-option.selected {
+            background: var(--gold);
+            color: var(--marble-bg);
+            border-color: var(--gold-dark);
+        }
+
+        .quiz-feedback {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+            min-height: 2rem;
+        }
+
+        .feedback-correct {
+            color: #4caf50;
+        }
+
+        .feedback-incorrect {
+            color: #f44336;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--grid-lines);
+        }
+
+        .modal-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            color: var(--gold);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .option-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .option-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .option-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--grid-lines);
+            border-radius: 8px;
+            background: var(--cell-bg);
+            color: var(--text-primary);
+            font-family: 'Libre Baskerville', serif;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-full {
+            flex: 1;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+            }
+            
+            .spqr {
+                font-size: 1.5rem;
+            }
+            
+            .colosseum-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 1.2rem;
+            }
+            
+            .controls {
+                gap: 0.5rem;
+            }
+            
+            .btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+            
+            .scoreboard {
+                gap: 1rem;
+                padding: 0.75rem 1.5rem;
+            }
+            
+            .score-value {
+                font-size: 1.5rem;
+            }
+            
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .quiz-question {
+                font-size: 1.2rem;
+            }
+            
+            .quiz-options {
+                gap: 0.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .controls {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .scoreboard {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        [aria-live] {
+            position: absolute;
+            top: -100px;
+            left: -100px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="colosseum-icon"></div>
+            <div class="spqr">SPQR</div>
+        </div>
+        <div class="controls">
+            <button id="newRoundBtn" class="btn">New Round</button>
+            <button id="customizeBtn" class="btn">Customize</button>
+            <button id="resetScoresBtn" class="btn">Reset Scores</button>
+        </div>
+    </header>
+
+    <div id="statusBar" class="status-bar" aria-live="polite">
+        Player X's turn
+    </div>
+
+    <div class="game-container">
+        <div class="scoreboard">
+            <div class="score">
+                <div class="score-label">LEGION X</div>
+                <div id="scoreX" class="score-value">0</div>
+            </div>
+            <div class="score">
+                <div class="score-label">DRAWS</div>
+                <div id="scoreDraw" class="score-value">0</div>
+            </div>
+            <div class="score">
+                <div class="score-label">LEGION O</div>
+                <div id="scoreO" class="score-value">0</div>
+            </div>
+        </div>
+
+        <div id="gameBoard" class="board" role="grid" aria-label="Tic Tac Toe board">
+            <!-- Cells will be generated by JavaScript -->
+        </div>
+    </div>
+
+    <div id="victoryBanner" class="victory-banner" aria-live="assertive">
+        Legion X is victorious!
+    </div>
+
+    <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+
+    <!-- Quiz Modal -->
+    <div id="quizModal" class="modal-overlay">
+        <div class="modal quiz-modal">
+            <h2>🏛 Roman Grammar Challenge</h2>
+            <div id="quizQuestion" class="quiz-question"></div>
+            <div id="quizOptions" class="quiz-options"></div>
+            <div id="quizFeedback" class="quiz-feedback"></div>
+            <button id="quizRetryBtn" class="btn btn-quiz">Try Again</button>
+        </div>
+    </div>
+
+    <!-- Customize Modal -->
+    <div id="customizeModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Legion Customization</h2>
+                <button id="closeModalBtn" class="close-btn">&times;</button>
+            </div>
+            <div class="options-grid">
+                <div class="option-group">
+                    <label for="themeSelect" class="option-label">Theme</label>
+                    <select id="themeSelect" class="option-input">
+                        <option value="day">Marble Day</option>
+                        <option value="night">Night Legion</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label for="glyphSelect" class="option-label">Legion Symbols</label>
+                    <select id="glyphSelect" class="option-input">
+                        <option value="standard">Standard X/O</option>
+                        <option value="roman">Gladius/Laurel</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label for="modeSelect" class="option-label">Battle Mode</label>
+                    <select id="modeSelect" class="option-input">
+                        <option value="2p">Two Legions</option>
+                        <option value="ai">Versus AI</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label for="firstMoveSelect" class="option-label">First Move</label>
+                    <select id="firstMoveSelect" class="option-input">
+                        <option value="x">Legion X</option>
+                        <option value="o">Legion O</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label for="aiLevelSelect" class="option-label">AI Discipline</label>
+                    <select id="aiLevelSelect" class="option-input">
+                        <option value="perfect">Perfect</option>
+                        <option value="pragmatic">Pragmatic</option>
+                        <option value="reckless">Reckless</option>
+                    </select>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button id="applyBtn" class="btn btn-primary btn-full">Apply & Start</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const state = {
+            board: Array(9).fill(''),
+            currentPlayer: 'x',
+            scores: { x: 0, o: 0, draw: 0 },
+            gameActive: true,
+            winningLine: [],
+            settings: {
+                theme: 'day',
+                glyphs: 'standard',
+                mode: '2p',
+                firstMove: 'x',
+                aiLevel: 'pragmatic'
+            },
+            pendingMove: null,
+            quizCorrect: false
+        };
+
+        // Quiz questions: [question, option1, option2, option3, correctAnswerIndex]
+        const quizQuestions = [
+            ["That man is a doctor. ___ coat is white.", "His", "Her", "Their", 1],
+            ["My friend Lucy has long hair. ___ hair is curly.", "His", "Her", "Their", 2],
+            ["The children built a sandcastle. ___ sandcastle is huge!", "His", "Her", "Their", 3],
+            ["David lost ___ pencil. It's green.", "His", "Her", "Their", 1],
+            ["Sophie brought ___ lunchbox. It has stars on it.", "His", "Her", "Their", 2],
+            ["The birds are singing. ___ nest is in the tree.", "His", "Her", "Their", 3],
+            ["Mr. Brown fixed ___ car yesterday.", "His", "Her", "Their", 1],
+            ["The girls shared ___ snacks at the picnic.", "His", "Her", "Their", 3]
+        ];
+
+        // DOM Elements
+        const gameBoard = document.getElementById('gameBoard');
+        const statusBar = document.getElementById('statusBar');
+        const scoreX = document.getElementById('scoreX');
+        const scoreO = document.getElementById('scoreO');
+        const scoreDraw = document.getElementById('scoreDraw');
+        const victoryBanner = document.getElementById('victoryBanner');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const ctx = confettiCanvas.getContext('2d');
+
+        // Quiz Modal Elements
+        const quizModal = document.getElementById('quizModal');
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizFeedbackEl = document.getElementById('quizFeedback');
+        const quizRetryBtn = document.getElementById('quizRetryBtn');
+
+        // Modal Elements
+        const customizeModal = document.getElementById('customizeModal');
+        const newRoundBtn = document.getElementById('newRoundBtn');
+        const customizeBtn = document.getElementById('customizeBtn');
+        const resetScoresBtn = document.getElementById('resetScoresBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const applyBtn = document.getElementById('applyBtn');
+        const themeSelect = document.getElementById('themeSelect');
+        const glyphSelect = document.getElementById('glyphSelect');
+        const modeSelect = document.getElementById('modeSelect');
+        const firstMoveSelect = document.getElementById('firstMoveSelect');
+        const aiLevelSelect = document.getElementById('aiLevelSelect');
+
+        // Initialize the game
+        function init() {
+            createBoard();
+            updateSettingsFromState();
+            updateScoreboard();
+            updateStatusBar();
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+        }
+
+        // Create the game board
+        function createBoard() {
+            gameBoard.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.setAttribute('role', 'gridcell');
+                cell.setAttribute('aria-label', `Cell ${i + 1}`);
+                cell.setAttribute('tabindex', '0');
+                cell.dataset.index = i;
+                
+                cell.addEventListener('click', () => handleCellClick(i));
+                cell.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleCellClick(i);
+                    }
+                });
+                
+                gameBoard.appendChild(cell);
+            }
+        }
+
+        // Handle cell click
+        function handleCellClick(index) {
+            if (!state.gameActive || state.board[index] !== '') return;
+            
+            // Store the pending move and show quiz
+            state.pendingMove = index;
+            showQuiz();
+        }
+
+        // Show quiz modal
+        function showQuiz() {
+            // Select random question
+            const randomIndex = Math.floor(Math.random() * quizQuestions.length);
+            const [question, opt1, opt2, opt3, correctIndex] = quizQuestions[randomIndex];
+            
+            // Update modal content
+            quizQuestionEl.textContent = question;
+            quizOptionsEl.innerHTML = '';
+            
+            [opt1, opt2, opt3].forEach((option, i) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'quiz-option';
+                optionEl.textContent = option;
+                optionEl.dataset.index = i + 1;
+                optionEl.addEventListener('click', () => selectQuizOption(i + 1, correctIndex));
+                quizOptionsEl.appendChild(optionEl);
+            });
+            
+            quizFeedbackEl.textContent = '';
+            quizFeedbackEl.className = 'quiz-feedback';
+            quizRetryBtn.style.display = 'none';
+            
+            quizModal.classList.add('active');
+        }
+
+        // Handle quiz option selection
+        function selectQuizOption(selectedIndex, correctIndex) {
+            // Remove previous selections
+            document.querySelectorAll('.quiz-option').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            // Highlight selected option
+            const selectedEl = document.querySelector(`.quiz-option[data-index="${selectedIndex}"]`);
+            if (selectedEl) {
+                selectedEl.classList.add('selected');
+            }
+            
+            // Check answer
+            if (selectedIndex === correctIndex) {
+                // Correct answer
+                quizFeedbackEl.textContent = 'Well Done!';
+                quizFeedbackEl.className = 'quiz-feedback feedback-correct';
+                quizRetryBtn.style.display = 'none';
+                
+                // Allow move after 1 second
+                setTimeout(() => {
+                    quizModal.classList.remove('active');
+                    state.quizCorrect = true;
+                    makeMove(state.pendingMove);
+                    state.pendingMove = null;
+                }, 1000);
+            } else {
+                // Incorrect answer
+                quizFeedbackEl.textContent = 'Давай попробуем еще разок';
+                quizFeedbackEl.className = 'quiz-feedback feedback-incorrect';
+                quizRetryBtn.style.display = 'block';
+            }
+        }
+
+        // Retry quiz
+        quizRetryBtn.addEventListener('click', () => {
+            showQuiz();
+        });
+
+        // Make a move
+        function makeMove(index) {
+            // Ensure we only make moves after correct quiz answer
+            if (!state.quizCorrect && state.pendingMove !== null) return;
+            
+            state.board[index] = state.currentPlayer;
+            updateBoardUI();
+            state.quizCorrect = false;
+            
+            if (checkWin()) {
+                handleWin();
+            } else if (isBoardFull()) {
+                handleDraw();
+            } else {
+                state.currentPlayer = state.currentPlayer === 'x' ? 'o' : 'x';
+                updateStatusBar();
+                
+                // AI move if it's AI mode and game is still active
+                if (state.settings.mode === 'ai' && state.gameActive && state.currentPlayer === 'o') {
+                    setTimeout(makeAIMove, 500);
+                }
+            }
+        }
+
+        // Update the board UI
+        function updateBoardUI() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach((cell, index) => {
+                cell.className = 'cell';
+                if (state.board[index]) {
+                    cell.classList.add(state.board[index]);
+                    if (state.settings.glyphs === 'roman') {
+                        cell.classList.add(state.board[index] === 'x' ? 'gladius' : 'laurel');
+                    }
+                }
+            });
+        }
+
+        // Check for win
+        function checkWin() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6]             // diagonals
+            ];
+            
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (state.board[a] && state.board[a] === state.board[b] && state.board[a] === state.board[c]) {
+                    state.winningLine = pattern;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Handle win
+        function handleWin() {
+            state.gameActive = false;
+            state.scores[state.currentPlayer]++;
+            
+            // Highlight winning cells
+            const cells = document.querySelectorAll('.cell');
+            state.winningLine.forEach(index => {
+                cells[index].classList.add('winning-cell');
+            });
+            
+            // Update UI
+            updateScoreboard();
+            showVictoryBanner(`${state.currentPlayer.toUpperCase()} is victorious!`);
+            
+            // Confetti animation
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                startConfetti();
+            }
+			window.parent.postMessage(
+  { type: "questResult", activity: "tablet", score: 100, maxScore: 100 },
+  "*"
+);
+        }
+
+        // Handle draw
+        function handleDraw() {
+            state.gameActive = false;
+            state.scores.draw++;
+            updateScoreboard();
+            showVictoryBanner('The battle ends in a draw!');
+        }
+
+        // Check if board is full
+        function isBoardFull() {
+            return state.board.every(cell => cell !== '');
+        }
+
+        // Update status bar
+        function updateStatusBar() {
+            let message = '';
+            if (state.gameActive) {
+                const player = state.currentPlayer === 'x' ? 'X' : 'O';
+                const legion = state.currentPlayer === 'x' ? 'Legion X' : 'Legion O';
+                message = `${legion}'s turn`;
+            } else {
+                message = 'Game over. Start a new round.';
+            }
+            statusBar.textContent = message;
+        }
+
+        // Update scoreboard UI
+        function updateScoreboard() {
+            scoreX.textContent = state.scores.x;
+            scoreO.textContent = state.scores.o;
+            scoreDraw.textContent = state.scores.draw;
+        }
+
+        // Show victory banner
+        function showVictoryBanner(message) {
+            victoryBanner.textContent = message;
+            victoryBanner.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                victoryBanner.classList.remove('show');
+            }, 3000);
+        }
+
+        // Start new round
+        function startNewRound() {
+            state.board = Array(9).fill('');
+            state.gameActive = true;
+            state.winningLine = [];
+            state.currentPlayer = state.settings.firstMove;
+            state.pendingMove = null;
+            state.quizCorrect = false;
+            
+            updateBoardUI();
+            updateStatusBar();
+            
+            // Remove winning highlights
+            document.querySelectorAll('.winning-cell').forEach(cell => {
+                cell.classList.remove('winning-cell');
+            });
+        }
+
+        // Reset scores
+        function resetScores() {
+            state.scores = { x: 0, o: 0, draw: 0 };
+            updateScoreboard();
+        }
+
+        // AI move logic
+        function makeAIMove() {
+            if (!state.gameActive) return;
+            
+            let bestMove;
+            
+            switch (state.settings.aiLevel) {
+                case 'perfect':
+                    bestMove = getBestMove();
+                    break;
+                case 'pragmatic':
+                    // 70% perfect, 30% random
+                    bestMove = Math.random() < 0.7 ? getBestMove() : getRandomMove();
+                    break;
+                case 'reckless':
+                    // 30% perfect, 70% random
+                    bestMove = Math.random() < 0.3 ? getBestMove() : getRandomMove();
+                    break;
+            }
+            
+            if (bestMove !== undefined) {
+                state.board[bestMove] = 'o';
+                updateBoardUI();
+                
+                if (checkWin()) {
+                    handleWin();
+                } else if (isBoardFull()) {
+                    handleDraw();
+                } else {
+                    state.currentPlayer = 'x';
+                    updateStatusBar();
+                }
+            }
+        }
+
+        // Minimax algorithm for perfect AI
+        function getBestMove() {
+            let bestScore = -Infinity;
+            let bestMove;
+            
+            for (let i = 0; i < 9; i++) {
+                if (state.board[i] === '') {
+                    state.board[i] = 'o';
+                    let score = minimax(state.board, 0, false);
+                    state.board[i] = '';
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = i;
+                    }
+                }
+            }
+            
+            return bestMove !== undefined ? bestMove : getRandomMove();
+        }
+
+        // Minimax implementation
+        function minimax(board, depth, isMaximizing) {
+            // Check for terminal states
+            if (checkWinForBoard(board, 'o')) return 10 - depth;
+            if (checkWinForBoard(board, 'x')) return depth - 10;
+            if (isBoardFullForBoard(board)) return 0;
+            
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'o';
+                        let score = minimax(board, depth + 1, false);
+                        board[i] = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === '') {
+                        board[i] = 'x';
+                        let score = minimax(board, depth + 1, true);
+                        board[i] = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        // Helper functions for minimax
+        function checkWinForBoard(board, player) {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+            
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (board[a] === player && board[b] === player && board[c] === player) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function isBoardFullForBoard(board) {
+            return board.every(cell => cell !== '');
+        }
+
+        // Get random move for AI
+        function getRandomMove() {
+            const emptyCells = state.board.map((cell, index) => cell === '' ? index : -1).filter(index => index !== -1);
+            return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        }
+
+        // Confetti animation
+        function startConfetti() {
+            const particles = [];
+            const particleCount = 150;
+            
+            // Create particles
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                    size: Math.random() * 5 + 2,
+                    speed: Math.random() * 3 + 2,
+                    color: ['#d4af37', '#ffd700', '#b8860b', '#f8f5f0'][Math.floor(Math.random() * 4)],
+                    rotation: Math.random() * 360,
+                    rotationSpeed: Math.random() * 10 - 5
+                });
+            }
+            
+            // Animation loop
+            let animationId;
+            function animate() {
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                
+                particles.forEach(particle => {
+                    particle.y += particle.speed;
+                    particle.rotation += particle.rotationSpeed;
+                    
+                    // Draw particle
+                    ctx.save();
+                    ctx.translate(particle.x, particle.y);
+                    ctx.rotate(particle.rotation * Math.PI / 180);
+                    
+                    ctx.fillStyle = particle.color;
+                    ctx.fillRect(-particle.size/2, -particle.size/2, particle.size, particle.size);
+                    
+                    ctx.restore();
+                });
+                
+                // Continue animation if particles are still on screen
+                const onScreen = particles.some(p => p.y < confettiCanvas.height);
+                if (onScreen) {
+                    animationId = requestAnimationFrame(animate);
+                } else {
+                    cancelAnimationFrame(animationId);
+                }
+            }
+            
+            animate();
+        }
+
+        // Resize canvas for confetti
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        // Modal functions
+        function openCustomizeModal() {
+            updateSettingsFromState();
+            customizeModal.classList.add('active');
+        }
+
+        function closeCustomizeModal() {
+            customizeModal.classList.remove('active');
+        }
+
+        function updateSettingsFromState() {
+            themeSelect.value = state.settings.theme;
+            glyphSelect.value = state.settings.glyphs;
+            modeSelect.value = state.settings.mode;
+            firstMoveSelect.value = state.settings.firstMove;
+            aiLevelSelect.value = state.settings.aiLevel;
+        }
+
+        function applySettings() {
+            state.settings.theme = themeSelect.value;
+            state.settings.glyphs = glyphSelect.value;
+            state.settings.mode = modeSelect.value;
+            state.settings.firstMove = firstMoveSelect.value;
+            state.settings.aiLevel = aiLevelSelect.value;
+            
+            // Apply theme
+            document.body.classList.toggle('night-theme', state.settings.theme === 'night');
+            
+            // Start new round with new settings
+            startNewRound();
+            closeCustomizeModal();
+        }
+
+        // Event Listeners
+        newRoundBtn.addEventListener('click', startNewRound);
+        customizeBtn.addEventListener('click', openCustomizeModal);
+        resetScoresBtn.addEventListener('click', resetScores);
+        closeModalBtn.addEventListener('click', closeCustomizeModal);
+        applyBtn.addEventListener('click', applySettings);
+
+        // Close modal when clicking outside
+        customizeModal.addEventListener('click', (e) => {
+            if (e.target === customizeModal) {
+                closeCustomizeModal();
+            }
+        });
+
+        quizModal.addEventListener('click', (e) => {
+            if (e.target === quizModal) {
+                // Don't close quiz modal when clicking outside
+                // Player must answer correctly to proceed
+            }
+        });
+
+        // Keyboard accessibility
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && customizeModal.classList.contains('active')) {
+                closeCustomizeModal();
+            }
+        });
+
+        // Initialize the game
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fruit Catch & Grammar Quiz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #222;
+    }
+
+    #gameWrapper {
+      background: #ffffffcc;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      padding: 16px;
+      max-width: 480px;
+      width: 95vw;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #title {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ff5b5b;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    #subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    #topBar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      background: #ffe9b3;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    #score,
+    #misses {
+      font-weight: 600;
+    }
+
+    #score span {
+      color: #2c9c3b;
+    }
+
+    #misses span {
+      color: #ff3b3b;
+    }
+
+    #message {
+      font-size: 0.75rem;
+      color: #444;
+    }
+
+    #gameArea {
+      position: relative;
+      background: linear-gradient(180deg, #b3e6ff, #e5ffcc);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 60vh;
+      max-height: 420px;
+      min-height: 260px;
+      margin-top: 4px;
+    }
+
+    .fruit {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff, #ffd1a3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      user-select: none;
+      pointer-events: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    .fruit img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    #basket {
+      position: absolute;
+      bottom: 10px;
+      width: 110px;
+      height: 40px;
+      background: linear-gradient(180deg, #ffb347, #ff7f50);
+      border-radius: 999px 999px 40px 40px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #6b3a00;
+    }
+
+    #controlsHint {
+      font-size: 0.75rem;
+      text-align: center;
+      color: #444;
+      margin-top: 4px;
+    }
+
+    #bottomBar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #ff7eb3;
+      color: #fff;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+      background: #ff5f9a;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    #startBtn {
+      background: #4cd964;
+    }
+
+    #startBtn:hover {
+      background: #33c14d;
+    }
+
+    /* Overlays */
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease;
+      z-index: 999;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .overlay-box {
+      background: #fff7e6;
+      border-radius: 14px;
+      padding: 16px 16px 14px;
+      max-width: 320px;
+      width: 90vw;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .overlay-box h2 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+      color: #ff5b5b;
+    }
+
+    .overlay-box p {
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+
+    .quiz-options button {
+      width: 100%;
+      font-size: 0.9rem;
+      background: #ffd36e;
+      color: #333;
+    }
+
+    .quiz-options button:hover {
+      background: #ffc645;
+    }
+
+    #quizFeedback {
+      min-height: 18px;
+      font-size: 0.8rem;
+      color: #444;
+    }
+
+    #fireworks {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    #teacherNote {
+      font-size: 0.7rem;
+      color: #555;
+      margin-top: 4px;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameWrapper">
+    <div id="title">Fruit Catch & Grammar Quiz</div>
+    <div id="subtitle">Catch the fruits, answer Present Simple vs Present Continuous!</div>
+
+    <div id="topBar">
+      <div id="score">Score: <span>0</span></div>
+      <div id="misses">Missed: <span>0 / 3</span></div>
+      <div id="message">Press <b>Start</b> to play</div>
+    </div>
+
+    <div id="gameArea">
+      <div id="basket">🧺</div>
+    </div>
+
+    <div id="controlsHint">
+      Move with <b>← →</b> arrows or your <b>mouse</b> inside the game.
+    </div>
+
+    <div id="bottomBar">
+      <button id="startBtn">Start / Restart</button>
+    </div>
+
+    <div id="teacherNote">
+      TEACHER: You can add your own fruit images in the script section<br>
+      <b>"CUSTOM FRUIT IMAGE URLS"</b>. If left empty, fruit emoji are used automatically.
+    </div>
+  </div>
+
+  <!-- Quiz overlay -->
+  <div id="quizOverlay" class="overlay">
+    <div class="overlay-box">
+      <h2>Grammar Quiz</h2>
+      <p id="quizQuestion">Question text</p>
+      <div class="quiz-options">
+        <button id="quizOption0"></button>
+        <button id="quizOption1"></button>
+      </div>
+      <div id="quizFeedback"></div>
+    </div>
+  </div>
+
+  <!-- Game Over overlay -->
+  <div id="gameOverOverlay" class="overlay">
+    <div class="overlay-box">
+      <h2>Game Over</h2>
+      <p id="gameOverText">Oops! You missed too many fruits.</p>
+      <button id="gameOverRestart">Play again</button>
+    </div>
+  </div>
+
+  <!-- Win overlay -->
+  <div id="winOverlay" class="overlay">
+    <div class="overlay-box">
+      <div id="fireworks">🎉🎆🎇</div>
+      <h2>Great Job!</h2>
+      <p>You reached 30 points! You win!</p>
+      <button id="winRestart">Play again</button>
+    </div>
+  </div>
+
+  <script>
+    /******************************************************
+     *  CUSTOM FRUIT IMAGE URLS (OPTIONAL)
+     *
+     *  ➜ Put direct links to your images below.
+     *  Example: "https://example.com/apple.png"
+     *  If the string is "", the game will use an emoji instead.
+     ******************************************************/
+    const fruitImageUrls = {
+	apple:    "images/apple.svg.svg",
+	banana:   "images/banana.svg.svg",
+	strawberry: "images/strawberry.svg.svg",
+	orange:   "images/orange.svg.svg",
+	grape:    "images/grapes.svg.svg"
+	};
+
+    // Emojis used when image URL is empty
+    const fruitTypes = [
+      { key: "apple", emoji: "🍎" },
+      { key: "banana", emoji: "🍌" },
+      { key: "strawberry", emoji: "🍓" },
+      { key: "orange", emoji: "🍊" },
+      { key: "grape", emoji: "🍇" }
+    ];
+
+    /******************************************************
+     *  QUIZ QUESTIONS – Present Simple vs Present Continuous
+     *  20 questions, each with 2 answer options
+     ******************************************************/
+    const quizQuestions = [
+      {
+        question: "Look! She ___ a picture now.",
+        options: ["draws", "is drawing"],
+        correctIndex: 1
+      },
+      {
+        question: "She usually ___ a picture after dinner.",
+        options: ["draws", "is drawing"],
+        correctIndex: 0
+      },
+      {
+        question: "Listen! The birds ___ now.",
+        options: ["sing", "are singing"],
+        correctIndex: 1
+      },
+      {
+        question: "The birds ___ every morning.",
+        options: ["sing", "are singing"],
+        correctIndex: 0
+      },
+      {
+        question: "He ___ his homework at the moment.",
+        options: ["does", "is doing"],
+        correctIndex: 1
+      },
+      {
+        question: "He ___ his homework every day.",
+        options: ["does", "is doing"],
+        correctIndex: 0
+      },
+      {
+        question: "They ___ TV right now.",
+        options: ["watch", "are watching"],
+        correctIndex: 1
+      },
+      {
+        question: "They ___ TV every evening.",
+        options: ["watch", "are watching"],
+        correctIndex: 0
+      },
+      {
+        question: "I ___ to school on Mondays.",
+        options: ["go", "am going"],
+        correctIndex: 0
+      },
+      {
+        question: "Be quiet! The baby ___.",
+        options: ["sleeps", "is sleeping"],
+        correctIndex: 1
+      },
+      {
+        question: "She ___ to music every day.",
+        options: ["listens", "is listening"],
+        correctIndex: 0
+      },
+      {
+        question: "She ___ to music at the moment.",
+        options: ["listens", "is listening"],
+        correctIndex: 1
+      },
+      {
+        question: "We ___ lunch now.",
+        options: ["have", "are having"],
+        correctIndex: 1
+      },
+      {
+        question: "We ___ lunch at 1 o’clock every day.",
+        options: ["have", "are having"],
+        correctIndex: 0
+      },
+      {
+        question: "Right now, I ___ a game.",
+        options: ["play", "am playing"],
+        correctIndex: 1
+      },
+      {
+        question: "I usually ___ games after school.",
+        options: ["play", "am playing"],
+        correctIndex: 0
+      },
+      {
+        question: "Look! The dog ___ in the garden.",
+        options: ["runs", "is running"],
+        correctIndex: 1
+      },
+      {
+        question: "Our dog ___ in the garden every morning.",
+        options: ["runs", "is running"],
+        correctIndex: 0
+      },
+      {
+        question: "She ___ her bike on weekends.",
+        options: ["rides", "is riding"],
+        correctIndex: 0
+      },
+      {
+        question: "She ___ her bike now.",
+        options: ["rides", "is riding"],
+        correctIndex: 1
+      }
+    ];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const gameArea = document.getElementById("gameArea");
+      const basket = document.getElementById("basket");
+      const scoreEl = document.querySelector("#score span");
+      const missesEl = document.querySelector("#misses span");
+      const messageEl = document.getElementById("message");
+      const startBtn = document.getElementById("startBtn");
+
+      const quizOverlay = document.getElementById("quizOverlay");
+      const quizQuestionEl = document.getElementById("quizQuestion");
+      const quizOption0Btn = document.getElementById("quizOption0");
+      const quizOption1Btn = document.getElementById("quizOption1");
+      const quizFeedbackEl = document.getElementById("quizFeedback");
+
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const gameOverRestartBtn = document.getElementById("gameOverRestart");
+      const gameOverText = document.getElementById("gameOverText");
+
+      const winOverlay = document.getElementById("winOverlay");
+      const winRestartBtn = document.getElementById("winRestart");
+
+      const MAX_MISSES = 3;
+      const TARGET_SCORE = 50;
+      const FRUIT_SIZE = 64;
+      const BASKET_WIDTH = 110;
+      const BASKET_HEIGHT = 40;
+
+      let fruits = [];
+      let score = 0;
+      let misses = 0;
+      let gameOver = false;
+      let gameWon = false;
+      let isPaused = false;
+      let quizActive = false;
+      let nextQuizScore = 5; // 5, 10, 15, 20, 25, 30, 35, 40, 45
+      let quizPointer = 0;
+      let currentQuiz = null;
+
+      let lastTime = 0;
+      let lastSpawnTime = 0;
+
+      let basketX = 0;
+      let areaWidth = 0;
+      let areaHeight = 0;
+
+      // Keyboard movement
+      let keyLeft = false;
+      let keyRight = false;
+
+      function updateAreaSize() {
+        const rect = gameArea.getBoundingClientRect();
+        areaWidth = rect.width;
+        areaHeight = rect.height;
+      }
+
+      function resetGame() {
+        score = 0;
+        misses = 0;
+        gameOver = false;
+        gameWon = false;
+        isPaused = false;
+        quizActive = false;
+        nextQuizScore = 5;
+        quizPointer = 0;
+        currentQuiz = null;
+        fruits.forEach(f => f.el.remove());
+        fruits = [];
+
+        updateAreaSize();
+        basketX = (areaWidth - BASKET_WIDTH) / 2;
+        updateBasketPosition();
+
+        scoreEl.textContent = score;
+        missesEl.textContent = `${misses} / ${MAX_MISSES}`;
+        messageEl.textContent = "Catch the fruits!";
+
+        hideOverlay(gameOverOverlay);
+        hideOverlay(winOverlay);
+        hideOverlay(quizOverlay);
+
+        lastTime = 0;
+        lastSpawnTime = 0;
+      }
+
+      function updateBasketPosition() {
+        basket.style.left = `${basketX}px`;
+      }
+
+      function spawnFruit() {
+        if (gameOver || gameWon || isPaused) return;
+
+        const fruitType = fruitTypes[Math.floor(Math.random() * fruitTypes.length)];
+        const fruitEl = document.createElement("div");
+        fruitEl.className = "fruit";
+
+        const url = fruitImageUrls[fruitType.key];
+        if (url && url.trim() !== "") {
+          const img = document.createElement("img");
+          img.src = url.trim();
+          img.alt = fruitType.key;
+          fruitEl.appendChild(img);
+        } else {
+          fruitEl.textContent = fruitType.emoji;
+        }
+
+        const x = Math.random() * (areaWidth - FRUIT_SIZE);
+        const y = -FRUIT_SIZE;
+        const speed = 0.16 + Math.random() * 0.09; // px per ms
+
+        fruitEl.style.left = `${x}px`;
+        fruitEl.style.top = `${y}px`;
+        gameArea.appendChild(fruitEl);
+
+        fruits.push({
+          el: fruitEl,
+          x,
+          y,
+          speed
+        });
+      }
+
+      function removeFruit(index) {
+        const fruit = fruits[index];
+        if (fruit) {
+          fruit.el.remove();
+          fruits.splice(index, 1);
+        }
+      }
+
+      function updateFruits(delta) {
+        if (fruits.length === 0) return;
+
+        const basketY = areaHeight - 10 - BASKET_HEIGHT;
+        for (let i = fruits.length - 1; i >= 0; i--) {
+          const f = fruits[i];
+          f.y += f.speed * delta;
+
+          // Update position
+          f.el.style.top = `${f.y}px`;
+
+          // Check catch
+          const fruitBottom = f.y + FRUIT_SIZE;
+          const fruitRight = f.x + FRUIT_SIZE;
+          const basketRight = basketX + BASKET_WIDTH;
+          const basketBottom = basketY + BASKET_HEIGHT;
+
+          const intersects =
+            fruitBottom >= basketY &&
+            f.y <= basketBottom &&
+            fruitRight >= basketX &&
+            f.x <= basketRight;
+
+          if (intersects) {
+            // caught
+            addScore(1);
+            removeFruit(i);
+            continue;
+          }
+
+          // Check miss (falls below bottom)
+          if (f.y > areaHeight) {
+            misses++;
+            missesEl.textContent = `${misses} / ${MAX_MISSES}`;
+            removeFruit(i);
+
+            if (misses >= MAX_MISSES) {
+              endGame();
+            }
+          }
+        }
+      }
+
+      function addScore(amount) {
+        score += amount;
+        scoreEl.textContent = score;
+        checkQuizOrWin();
+      }
+
+      function checkQuizOrWin() {
+        if (score >= TARGET_SCORE && !gameWon) {
+          handleWin();
+          return;
+        }
+
+        if (!quizActive && score >= nextQuizScore && score < TARGET_SCORE) {
+          showQuiz();
+          nextQuizScore += 5;
+        }
+      }
+
+      function endGame() {
+        gameOver = true;
+        isPaused = true;
+        messageEl.textContent = "Game over!";
+        gameOverText.textContent = `You missed 3 fruits.\nFinal score: ${score}`;
+        showOverlay(gameOverOverlay);
+      }
+
+     function handleWin() {
+  gameWon = true;
+  isPaused = true;
+  messageEl.textContent = "You win!";
+  showOverlay(winOverlay);
+
+  // ✅ Сообщаем родителю (наш Cat Quest), что "board" пройден идеально
+  window.parent.postMessage(
+    { type: "questResult", activity: "board", score: 100, maxScore: 100 },
+    "*"
+  );
+}
+
+      function showOverlay(overlayEl) {
+        overlayEl.classList.add("show");
+      }
+
+      function hideOverlay(overlayEl) {
+        overlayEl.classList.remove("show");
+      }
+
+      // -------- QUIZ LOGIC --------
+      function showQuiz() {
+        if (quizPointer >= quizQuestions.length) {
+          quizPointer = 0; // just in case, but we won't reach this in normal play
+        }
+        currentQuiz = quizQuestions[quizPointer++];
+        quizQuestionEl.textContent = currentQuiz.question;
+        quizOption0Btn.textContent = currentQuiz.options[0];
+        quizOption1Btn.textContent = currentQuiz.options[1];
+        quizFeedbackEl.textContent = "";
+
+        quizActive = true;
+        isPaused = true;
+        showOverlay(quizOverlay);
+        messageEl.textContent = "Quiz time!";
+      }
+
+      function handleQuizAnswer(chosenIndex) {
+        if (!currentQuiz) return;
+
+        const correct = chosenIndex === currentQuiz.correctIndex;
+
+        if (correct) {
+          quizFeedbackEl.textContent = "✅ Correct! Keep going!";
+          setTimeout(() => {
+            quizActive = false;
+            isPaused = false;
+            hideOverlay(quizOverlay);
+            quizFeedbackEl.textContent = "";
+            messageEl.textContent = "Great! Catch more fruits!";
+          }, 800);
+        } else {
+          quizFeedbackEl.textContent = "❌ Oops! -5 points.";
+          score = Math.max(0, score - 5);
+          scoreEl.textContent = score;
+
+          setTimeout(() => {
+            quizActive = false;
+            isPaused = false;
+            hideOverlay(quizOverlay);
+            quizFeedbackEl.textContent = "";
+            messageEl.textContent = "Try again! Watch the verbs.";
+          }, 1200);
+        }
+      }
+
+      quizOption0Btn.addEventListener("click", () => {
+        if (!quizActive) return;
+        handleQuizAnswer(0);
+      });
+
+      quizOption1Btn.addEventListener("click", () => {
+        if (!quizActive) return;
+        handleQuizAnswer(1);
+      });
+
+      // -------- MAIN GAME LOOP --------
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const delta = timestamp - lastTime;
+        lastTime = timestamp;
+
+        if (!gameOver && !gameWon && !isPaused) {
+          // spawn fruits
+          if (timestamp - lastSpawnTime > 900) {
+            spawnFruit();
+            lastSpawnTime = timestamp;
+          }
+
+          // keyboard movement
+          const moveSpeed = 0.4 * delta; // px
+          if (keyLeft && !keyRight) {
+            basketX -= moveSpeed;
+          } else if (keyRight && !keyLeft) {
+            basketX += moveSpeed;
+          }
+
+          // keep basket inside
+          if (basketX < 0) basketX = 0;
+          if (basketX > areaWidth - BASKET_WIDTH) {
+            basketX = areaWidth - BASKET_WIDTH;
+          }
+          updateBasketPosition();
+
+          // update fruits
+          updateFruits(delta);
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // -------- INPUT HANDLERS --------
+
+      // Start / Restart button
+      startBtn.addEventListener("click", () => {
+        resetGame();
+      });
+
+      gameOverRestartBtn.addEventListener("click", () => {
+        hideOverlay(gameOverOverlay);
+        resetGame();
+      });
+
+      winRestartBtn.addEventListener("click", () => {
+        hideOverlay(winOverlay);
+        resetGame();
+      });
+
+      // Keyboard
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          keyLeft = true;
+        } else if (e.key === "ArrowRight") {
+          keyRight = true;
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft") {
+          keyLeft = false;
+        } else if (e.key === "ArrowRight") {
+          keyRight = false;
+        }
+      });
+
+      // Mouse move inside game
+      gameArea.addEventListener("mousemove", (e) => {
+        const rect = gameArea.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        basketX = x - BASKET_WIDTH / 2;
+        if (basketX < 0) basketX = 0;
+        if (basketX > areaWidth - BASKET_WIDTH) basketX = areaWidth - BASKET_WIDTH;
+        updateBasketPosition();
+      });
+
+      // Resize
+      window.addEventListener("resize", () => {
+        const oldWidth = areaWidth || 1;
+        updateAreaSize();
+        // keep basket in same relative position
+        const relative = basketX / oldWidth;
+        basketX = relative * areaWidth;
+        if (basketX < 0) basketX = 0;
+        if (basketX > areaWidth - BASKET_WIDTH) {
+          basketX = areaWidth - BASKET_WIDTH;
+        }
+        updateBasketPosition();
+      });
+
+      // Initial setup
+      updateAreaSize();
+      basketX = (areaWidth - BASKET_WIDTH) / 2;
+      updateBasketPosition();
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>

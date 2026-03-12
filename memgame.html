@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Animal Memory — 2 Players</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --primary: #4c79ff;
+      --primary-soft: #e1e8ff;
+      --accent: #ff9fd6;
+      --card-back: #ffffff;
+      --text-main: #222;
+      --text-soft: #555;
+      --shadow-soft: 0 6px 14px rgba(0,0,0,0.12);
+      --radius-lg: 16px;
+      --radius-card: 14px;
+      --transition-fast: 0.25s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #fdfdff, #e7edf7);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 640px;          /* было 760px – сделали компактнее */
+      background: #ffffff;
+      box-shadow: var(--shadow-soft);
+      border-radius: 20px;
+      padding: 12px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 auto;
+    }
+
+    header.game-header {
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: clamp(1.4rem, 2vw + 1rem, 2rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .game-subtitle {
+      margin-top: 2px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .score-card {
+      background: var(--primary-soft);
+      border-radius: var(--radius-lg);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-card.player1 {
+      background: #ffe5f1;
+    }
+
+    .score-card.player2 {
+      background: #e2f8ff;
+    }
+
+    .score-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-soft);
+    }
+
+    .score-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .turn-indicator {
+      background: #f5f7ff;
+      border-radius: var(--radius-lg);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dde3ff;
+    }
+
+    .turn-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+    }
+
+    .turn-value {
+      margin-top: 2px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    main.game-main {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .board-wrapper {
+      margin-top: 2px;
+      background: #f5f7ff;
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: inset 0 0 0 1px rgba(76,121,255,0.06);
+      display: flex;               /* центрируем поле */
+      justify-content: center;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 480px;            /* ограничили ширину поля */
+      margin: 0 auto;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;      /* квадрат */
+      perspective: 900px;
+      cursor: pointer;
+      border-radius: var(--radius-card);
+      outline: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.45s;
+      border-radius: inherit;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, #ffbcd9, #ffe6f5);
+      box-shadow: var(--shadow-soft);
+      border: 2px solid #ffffff;
+    }
+
+    .card-back::before {
+      content: "❓";
+      font-size: 2rem;
+      opacity: 0.85;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      background: var(--card-back);
+      box-shadow: var(--shadow-soft);
+      border: 2px solid #f1f3ff;
+    }
+
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card.disabled {
+      cursor: default;
+      opacity: 0.8;
+    }
+
+    footer.game-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition:
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background-color var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(76,121,255,0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 12px rgba(76,121,255,0.45);
+    }
+
+    .btn-ghost {
+      background: #ffffff;
+      color: var(--text-soft);
+      border: 1px solid #dde3f5;
+    }
+
+    .btn-ghost:hover {
+      background: #f4f6ff;
+      transform: translateY(-1px);
+    }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* Modals */
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .overlay.visible {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 14px 16px 12px;
+      max-width: 420px;
+      width: calc(100% - 32px);
+      box-shadow: var(--shadow-soft);
+      position: relative;
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    .modal p {
+      margin-bottom: 6px;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+    }
+
+    .modal ul {
+      padding-left: 18px;
+      margin: 4px 0 6px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: #888;
+    }
+
+    .quiz-options {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-question {
+      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .quiz-feedback {
+      text-align: center;
+      font-size: 0.86rem;
+      min-height: 1.1em;
+      margin-top: 4px;
+    }
+
+    .quiz-feedback.correct {
+      color: #1b8a4a;
+    }
+
+    .quiz-feedback.wrong {
+      color: #c0392b;
+    }
+
+    /* Visually hidden (for ARIA live region) */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 640px) {
+      .top-bar {
+        grid-template-columns: 1fr;
+      }
+      .turn-indicator {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell" aria-labelledby="game-title">
+    <header class="game-header">
+      <h1 class="game-title" id="game-title">Animal Memory — 2 Players</h1>
+      <p class="game-subtitle">Match pairs, answer the quiz to score!</p>
+
+      <div class="top-bar" aria-label="Scores and current turn">
+        <div class="score-card player1">
+          <div class="score-label">Player 1</div>
+          <div class="score-value" id="score-p1">0</div>
+        </div>
+        <div class="turn-indicator" aria-live="polite">
+          <div class="turn-title">Current turn</div>
+          <div class="turn-value" id="turn-indicator">Player 1</div>
+        </div>
+        <div class="score-card player2">
+          <div class="score-label">Player 2</div>
+          <div class="score-value" id="score-p2">0</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <section class="board-wrapper" aria-label="Memory cards">
+        <div id="card-grid" class="card-grid"></div>
+      </section>
+    </main>
+
+    <footer class="game-footer" aria-label="Game controls">
+      <button type="button" class="btn btn-primary" id="btn-new-game">
+        🔄 New Game
+      </button>
+      <button type="button" class="btn btn-ghost" id="btn-pass">
+        🔁 Pass Turn
+      </button>
+      <button type="button" class="btn btn-ghost" id="btn-help">
+        ❔ Help
+      </button>
+    </footer>
+  </div>
+
+  <!-- ARIA live region for updates -->
+  <div id="status" class="visually-hidden" aria-live="polite"></div>
+
+  <!-- Help Modal -->
+  <div class="overlay" id="help-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <button class="modal-close" data-close="help-overlay" aria-label="Close help">✕</button>
+      <h2 id="help-title">How to Play</h2>
+      <p>Two players take turns flipping two animal cards.</p>
+      <ul>
+        <li>If the cards do <strong>not</strong> match, they flip back and the turn passes to the other player.</li>
+        <li>If the cards <strong>match</strong>, a quick “is/are/am” quiz appears.</li>
+        <li>Choose the correct answer to get <strong>+1 point</strong> and play again.</li>
+        <li>Wrong answer: no point and the turn passes to the other player.</li>
+        <li>The game ends when all 8 pairs are matched.</li>
+      </ul>
+      <p>Press <strong>Esc</strong> to close this window.</p>
+      <div style="text-align:center; margin-top:6px;">
+        <button class="btn btn-primary btn-small" data-close="help-overlay">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Modal -->
+  <div class="overlay" id="quiz-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+      <button class="modal-close" data-close="quiz-overlay" aria-label="Close quiz">✕</button>
+      <h2 id="quiz-title">Quick Grammar Quiz</h2>
+      <p>Choose the correct word: <strong>is</strong>, <strong>are</strong>, or <strong>am</strong>.</p>
+      <div class="quiz-question" id="quiz-question">__ this a cat?</div>
+      <div class="quiz-options">
+        <button class="btn btn-ghost btn-small quiz-option" data-answer="is">is</button>
+        <button class="btn btn-ghost btn-small quiz-option" data-answer="are">are</button>
+        <button class="btn btn-ghost btn-small quiz-option" data-answer="am">am</button>
+      </div>
+      <div id="quiz-feedback" class="quiz-feedback"></div>
+    </div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div class="overlay" id="winner-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+      <button class="modal-close" data-close="winner-overlay" aria-label="Close result">✕</button>
+      <h2 id="winner-title">Game Over!</h2>
+      <p id="winner-message"></p>
+      <div style="text-align:center; margin-top:8px;">
+        <button class="btn btn-primary btn-small" id="btn-play-again">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Animal data (Wikimedia images) ----
+    const animals = [
+      {
+        id: "cat",
+        name: "cat",
+        src: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg",
+        alt: "Cat"
+      },
+      {
+        id: "dog",
+        name: "dog",
+        src: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Golde33443.jpg",
+        alt: "Dog"
+      },
+      {
+        id: "turtle",
+        name: "turtle",
+        src: "https://upload.wikimedia.org/wikipedia/commons/d/d7/Green_Sea_Turtle_grazing_seagrass.jpg",
+        alt: "Green sea turtle"
+      },
+      {
+        id: "bird",
+        name: "bird",
+        src: "https://upload.wikimedia.org/wikipedia/commons/9/94/Coloured_bird.jpg",
+        alt: "Colorful bird"
+      },
+      {
+        id: "rabbit",
+        name: "rabbit",
+        src: "https://upload.wikimedia.org/wikipedia/commons/6/66/A_cute_rabbit_in_black_and_white_combination.jpg",
+        alt: "Rabbit"
+      },
+      {
+        id: "elephant",
+        name: "elephant",
+        src: "https://upload.wikimedia.org/wikipedia/commons/3/37/African_Bush_Elephant.jpg",
+        alt: "Elephant"
+      },
+      {
+        id: "monkey",
+        name: "monkey",
+        src: "https://upload.wikimedia.org/wikipedia/commons/7/78/Portrait_of_Bonnet_Macaque_%28Macaca_radiata%29.jpg",
+        alt: "Monkey"
+      },
+      {
+        id: "lion",
+        name: "lion",
+        src: "https://upload.wikimedia.org/wikipedia/commons/7/73/Lion_waiting_in_Namibia.jpg",
+        alt: "Lion"
+      }
+    ];
+
+    const totalPairs = 8;
+
+    // Quiz questions
+    const quizQuestions = [
+      { text: "__ it a cat?", correct: "is" },
+      { text: "They __ birds.", correct: "are" },
+      { text: "It __ a turtle.", correct: "is" },
+      { text: "We __ happy.", correct: "are" },
+      { text: "It __ a dog.", correct: "is" },
+      { text: "They __ lions.", correct: "are" },
+      { text: "I __ a monkey.", correct: "am" },
+      { text: "He __ a rabbit.", correct: "is" },
+      { text: "They __ animals.", correct: "are" },
+      { text: "You __ my friend.", correct: "are" },
+      { text: "She __ an elephant.", correct: "is" },
+      { text: "We __ in the park.", correct: "are" },
+      { text: "I __ eight years old.", correct: "am" },
+      { text: "It __ a small bird.", correct: "is" }
+    ];
+
+    // ---- State ----
+    const gridEl = document.getElementById("card-grid");
+    const scoreP1El = document.getElementById("score-p1");
+    const scoreP2El = document.getElementById("score-p2");
+    const turnIndicatorEl = document.getElementById("turn-indicator");
+    const statusEl = document.getElementById("status");
+
+    const helpOverlay = document.getElementById("help-overlay");
+    const quizOverlay = document.getElementById("quiz-overlay");
+    const winnerOverlay = document.getElementById("winner-overlay");
+    const winnerMessageEl = document.getElementById("winner-message");
+    const quizQuestionEl = document.getElementById("quiz-question");
+    const quizFeedbackEl = document.getElementById("quiz-feedback");
+
+    let deck = [];
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let quizActive = false;
+
+    let currentPlayer = 1;
+    let scores = { 1: 0, 2: 0 };
+    let matchedPairs = 0;
+    let currentQuiz = null;
+
+    // ---- Helpers ----
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function updateScoresAndTurn() {
+      scoreP1El.textContent = scores[1];
+      scoreP2El.textContent = scores[2];
+      turnIndicatorEl.textContent = `Player ${currentPlayer}`;
+      }
+
+    function announce(message) {
+      statusEl.textContent = message;
+    }
+
+    function switchPlayer() {
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateScoresAndTurn();
+      announce(`Now it is Player ${currentPlayer}'s turn.`);
+    }
+
+    function createDeck() {
+      deck = [];
+      animals.forEach((animal) => {
+        deck.push({
+          id: animal.id + "-1",
+          animalId: animal.id
+        });
+        deck.push({
+          id: animal.id + "-2",
+          animalId: animal.id
+        });
+      });
+      shuffle(deck);
+    }
+
+    function renderBoard() {
+      gridEl.innerHTML = "";
+      deck.forEach((cardInfo) => {
+        const animal = animals.find(a => a.id === cardInfo.animalId);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.dataset.animal = cardInfo.animalId;
+        card.dataset.id = cardInfo.id;
+        card.setAttribute("aria-label", "Hidden card");
+        card.setAttribute("tabindex", "0");
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back" aria-hidden="true"></div>
+            <div class="card-face card-front">
+              <img src="${animal.src}" alt="${animal.alt}">
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => handleCardClick(card));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleCardClick(card);
+          }
+        });
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    // ---- Game Logic ----
+    function resetGame() {
+      scores = {1: 0, 2: 0};
+      currentPlayer = 1;
+      matchedPairs = 0;
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+      quizActive = false;
+      createDeck();
+      renderBoard();
+      updateScoresAndTurn();
+      announce("New game started. Player 1 begins.");
+    }
+
+    function handleCardClick(card) {
+      if (lockBoard || quizActive) return;
+      if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+
+      card.classList.add("flipped");
+
+      if (!firstCard) {
+        firstCard = card;
+        return;
+      }
+
+      if (card === firstCard) return; // clicked same card
+
+      secondCard = card;
+      lockBoard = true;
+
+      const isMatch = firstCard.dataset.animal === secondCard.dataset.animal;
+
+      if (isMatch) {
+        handleMatch();
+      } else {
+        handleMismatch();
+      }
+    }
+
+    function handleMatch() {
+      firstCard.classList.add("matched", "disabled");
+      secondCard.classList.add("matched", "disabled");
+      firstCard.setAttribute("aria-label", "Matched card");
+      secondCard.setAttribute("aria-label", "Matched card");
+
+      matchedPairs++;
+      announce("You found a pair! Answer the quiz to score a point.");
+
+      firstCard = null;
+      secondCard = null;
+
+      openQuizModal();
+    }
+
+    function handleMismatch() {
+      setTimeout(() => {
+        if (firstCard) firstCard.classList.remove("flipped");
+        if (secondCard) secondCard.classList.remove("flipped");
+        firstCard = null;
+        secondCard = null;
+        lockBoard = false;
+        switchPlayer();
+      }, 800);
+    }
+
+    // ---- Quiz ----
+    function openQuizModal() {
+      quizActive = true;
+      lockBoard = true;
+      quizFeedbackEl.textContent = "";
+      quizFeedbackEl.className = "quiz-feedback";
+
+      const q = quizQuestions[Math.floor(Math.random() * quizQuestions.length)];
+      currentQuiz = q;
+      quizQuestionEl.textContent = q.text;
+
+      quizOverlay.classList.add("visible");
+      announce("Quiz opened. Choose the correct answer.");
+    }
+
+    function closeQuizModal() {
+      quizOverlay.classList.remove("visible");
+      quizActive = false;
+      lockBoard = false;
+
+      if (matchedPairs === totalPairs) {
+        showWinnerModal();
+      }
+    }
+
+    function handleQuizAnswer(answer) {
+      if (!currentQuiz) return;
+      const correct = (answer === currentQuiz.correct);
+
+      if (correct) {
+        scores[currentPlayer] += 1;
+        quizFeedbackEl.textContent = "Correct! +1 point. You play again.";
+        quizFeedbackEl.classList.add("correct");
+        updateScoresAndTurn();
+        announce(`Correct. Player ${currentPlayer} gains one point and continues.`);
+      } else {
+        quizFeedbackEl.textContent = `Oops! The correct answer is "${currentQuiz.correct}".`;
+        quizFeedbackEl.classList.add("wrong");
+        announce(`Wrong answer. The correct answer is ${currentQuiz.correct}. Turn passes to the other player.`);
+      }
+
+      setTimeout(() => {
+        const wasCorrect = correct;
+        closeQuizModal();
+        if (!wasCorrect) {
+          switchPlayer();
+        }
+      }, 1000);
+    }
+
+    // ---- Winner ----
+   function showWinnerModal() {
+  let message;
+  if (scores[1] > scores[2]) {
+    message = `Player 1 wins! 🎉 (${scores[1]} : ${scores[2]})`;
+  } else if (scores[2] > scores[1]) {
+    message = `Player 2 wins! 🎉 (${scores[2]} : ${scores[1]})`;
+  } else {
+    message = `It's a tie! 🤝 (Player 1: ${scores[1]}, Player 2: ${scores[2]})`;
+  }
+
+  winnerMessageEl.textContent = message;
+  winnerOverlay.classList.add("visible");
+  announce("Game over. " + message);
+
+  // ✅ Отправляем результат родителю (Cat Quest)
+  window.parent.postMessage(
+    { type: "questResult", activity: "board", score: 100, maxScore: 100 },
+    "*"
+  );
+}
+
+    function closeOverlay(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("visible");
+    }
+
+    // ---- Events ----
+    document.getElementById("btn-new-game").addEventListener("click", () => {
+      closeOverlay("winner-overlay");
+      resetGame();
+    });
+
+    document.getElementById("btn-pass").addEventListener("click", () => {
+      if (quizActive) return;
+      switchPlayer();
+    });
+
+    document.getElementById("btn-help").addEventListener("click", () => {
+      helpOverlay.classList.add("visible");
+    });
+
+    document.getElementById("btn-play-again").addEventListener("click", () => {
+      closeOverlay("winner-overlay");
+      resetGame();
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-close");
+        if (target === "quiz-overlay") {
+          if (quizActive) {
+            quizActive = false;
+            lockBoard = false;
+            closeOverlay("quiz-overlay");
+            switchPlayer();
+          }
+        } else {
+          closeOverlay(target);
+        }
+      });
+    });
+
+    document.querySelectorAll(".quiz-option").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!quizActive) return;
+        const answer = btn.dataset.answer;
+        handleQuizAnswer(answer);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (helpOverlay.classList.contains("visible")) {
+          closeOverlay("help-overlay");
+        } else if (winnerOverlay.classList.contains("visible")) {
+          closeOverlay("winner-overlay");
+        } else if (quizOverlay.classList.contains("visible")) {
+          if (quizActive) {
+            quizActive = false;
+            lockBoard = false;
+            closeOverlay("quiz-overlay");
+            announce("Quiz closed. No point awarded. Turn passes to the other player.");
+            switchPlayer();
+          }
+        }
+      }
+    });
+
+    // ---- Start game on load ----
+    resetGame();
+  </script>
+</body>
+</html>
